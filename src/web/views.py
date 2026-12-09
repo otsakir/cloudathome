@@ -62,6 +62,22 @@ class LoginView(AuthLoginView):
     template_name = 'web/login.html'
 
 
+# Ports a URL may leave implicit, as browsers/curl do.
+_IMPLICIT_PORTS = {'http': 80, 'https': 443}
+
+
+def public_address(mapping, tcp_host):
+    """The address a visitor reaches a mapping at, e.g. http://a.example.com:8080.
+    TCP mappings have no hostname of their own -- they're reached on the
+    cloud's own host, at their public port."""
+    scheme = mapping['scheme']
+    host = tcp_host if scheme == 'tcp' else mapping['host']
+    port = mapping.get('public_port')
+    if port is None or _IMPLICIT_PORTS.get(scheme) == port:
+        return f'{scheme}://{host}'
+    return f'{scheme}://{host}:{port}'
+
+
 class DashboardView(LoginRequiredMixin, TemplateView):
     template_name = 'web/dashboard.html'
 
@@ -85,8 +101,10 @@ class DashboardView(LoginRequiredMixin, TemplateView):
             tcp_ports = {m['tunnel_port'] for m in mappings if m['scheme'] == 'tcp'}
             http_ports = {m['tunnel_port'] for m in mappings if m['scheme'] != 'tcp'}
             listening = get_listening_ports()
+            public_host = ssh_host(self.request)
             for mapping in mappings:
                 mapping['tunnel_up'] = mapping['tunnel_port'] in listening
+                mapping['public_address'] = public_address(mapping, public_host)
             context['mappings'] = mappings
             context['tunnel_port_first'] = port_base
             context['tunnel_port_last'] = port_base + port_count - 1

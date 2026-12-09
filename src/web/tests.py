@@ -139,6 +139,22 @@ class DashboardTunnelPortsTests(TestCase):
         self.assertContains(response, '<td>up</td>', html=True)
         self.assertContains(response, '<td>down</td>', html=True)
 
+    def test_shows_public_address_per_mapping(self):
+        b = self.port_base
+        response = self.get_dashboard([
+            {'host': 'a.example.com', 'public_port': 80, 'backend': f'http_tunnel_{b}', 'scheme': 'http'},
+            {'host': 'a.example.com', 'public_port': 8080, 'backend': f'http_tunnel_{b + 1}', 'scheme': 'http'},
+            {'host': 'a.example.com', 'public_port': 443, 'backend': f'tunnel_{b + 2}', 'scheme': 'https'},
+            {'public_port': self.tcp_base, 'backend': f'tunnel_{b + 3}', 'scheme': 'tcp'},
+        ])
+        addresses = [m['public_address'] for m in response.context['mappings']]
+        self.assertEqual(sorted(addresses), sorted([
+            'http://a.example.com',
+            'http://a.example.com:8080',
+            'https://a.example.com',
+            f'tcp://cloud.example.com:{self.tcp_base}',
+        ]))
+
     def test_shows_ssh_host_key_fingerprints(self):
         import subprocess
         import tempfile
