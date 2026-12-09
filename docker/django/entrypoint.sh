@@ -68,7 +68,7 @@ if [ -f "$CERT_FILE" ] && [ -f "$KEY_FILE" ]; then
       --certfile "$CERT_FILE" \
       --keyfile "$KEY_FILE" &
 else
-  echo "Skipping Django HTTPS gunicorn -- no cert found at $CERT_FILE (see docker/django/certs/README.md)"
+  echo "Django HTTPS: not started (serving plain HTTP only) -- need both $CERT_FILE and $KEY_FILE (see docker/django/certs/README.md)"
 fi
 
 wait
