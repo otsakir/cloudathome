@@ -52,6 +52,34 @@ class InboundPortRangeViewTest(TestCase):
         self.assertEqual(resp.status_code, 401)
 
 
+class HomeEndpointsRequireAuthTest(TestCase):
+    """Every home endpoint is token-only: no credentials -> 401."""
+
+    def setUp(self):
+        self.client = APIClient()  # deliberately no credentials
+
+    def test_list_requires_authentication(self):
+        self.assertEqual(self.client.get('/api/homes/').status_code, 401)
+
+    def test_claim_requires_authentication(self):
+        resp = self.client.post('/api/homes/', {'public_key': 'x'}, format='json')
+        self.assertEqual(resp.status_code, 401)
+
+    def test_detail_requires_authentication(self):
+        self.assertEqual(self.client.get('/api/homes/someslug/').status_code, 401)
+
+    def test_patch_requires_authentication(self):
+        resp = self.client.patch('/api/homes/someslug/', {'bandwidth_limit_kbps': 500}, format='json')
+        self.assertEqual(resp.status_code, 401)
+
+    def test_release_requires_authentication(self):
+        self.assertEqual(self.client.delete('/api/homes/someslug/').status_code, 401)
+
+    def test_invalid_token_is_rejected_not_404(self):
+        self.client.credentials(HTTP_AUTHORIZATION='Token bogus')
+        self.assertEqual(self.client.get('/api/homes/someslug/').status_code, 401)
+
+
 class SchemeProxyMappingPortTest(TestCase):
 
     def setUp(self):
